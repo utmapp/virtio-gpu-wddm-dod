@@ -781,7 +781,7 @@ NTSTATUS VioGpuDodPnpIrp(
     PIO_STACK_LOCATION pStack;
     KEVENT             event;
     NTSTATUS           status;
-    IO_STATUS_BLOCK    ioStatus;
+    IO_STATUS_BLOCK    ioStatus = {};
     PIRP               newIrp;
 
     pStack = IoGetCurrentIrpStackLocation(pIrp);
@@ -828,7 +828,11 @@ NTSTATUS VioGpuDodPnpIrp(
         status = ioStatus.Status;
     }
 
-    status = InjectFramebufferResource((PCM_RESOURCE_LIST *)&ioStatus.Information);
+    // ioStatus is not written if the request fails immediately, and the list can be NULL
+    if (NT_SUCCESS(status) && ioStatus.Information)
+    {
+        status = InjectFramebufferResource((PCM_RESOURCE_LIST *)&ioStatus.Information);
+    }
 
     pIrp->IoStatus.Information = ioStatus.Information;
     pIrp->IoStatus.Status = status;
